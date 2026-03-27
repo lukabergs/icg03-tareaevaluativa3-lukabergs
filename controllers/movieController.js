@@ -103,3 +103,38 @@ exports.deleteMovie = async (req, res) => {
     res.status(500).json({ error: 'No se pudo eliminar la película' });
   }
 };
+
+// PATCH /api/movies/:id/rating - Actualiza la puntuación de una película
+exports.updateRating = async (req, res) => {
+  const { id } = req.params;
+  const { rating } = req.body;
+
+  // 1. Validación: número entre 0 y 5
+  if (typeof rating !== 'number' || rating < 0 || rating > 5) {
+    return res.status(400).json({ error: 'El rating debe ser un número entre 0 y 5' });
+  }
+
+  try {
+    // 2. Verificar propiedad de la película (usando ownerId como en tu CRUD)
+    const movie = await prisma.movie.findFirst({
+      where: { 
+        id: id, 
+        ownerId: req.user.userId 
+      },
+    });
+
+    if (!movie) {
+      return res.status(404).json({ error: 'Película no encontrada o no tienes permiso' });
+    }
+
+    // 3. Actualizar el rating
+    const updatedMovie = await prisma.movie.update({
+      where: { id: id },
+      data: { rating: rating },
+    });
+
+    res.json(updatedMovie);
+  } catch (error) {
+    res.status(500).json({ error: 'Error al actualizar el rating' });
+  }
+};
